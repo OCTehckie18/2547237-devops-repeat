@@ -1,3 +1,0 @@
-NAME       IMAGE                            COMMAND                  SERVICE   CREATED          STATUS                   PORTS
-chai-db    postgres:16-alpine               "docker-entrypoint.s…"   db        10 seconds ago   Up 9 seconds (healthy)   5432/tcp
-chai-web   omkaartehckie/chai-stall:1.0.0   "gunicorn --bind 0.0…"   web       10 seconds ago   Up 3 seconds             0.0.0.0:5000->5000/tcp, [::]:5000->5000/tcp
