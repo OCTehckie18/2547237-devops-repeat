@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: chai-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: chaistall
+      POSTGRES_USER: chai
+      POSTGRES_PASSWORD: chai
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # persistent storage
+    networks:
+      - chai-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chai -d chaistall"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    image: omkaartehckie/chai-stall:1.0.0
+    build: .
+    container_name: chai-web
+    restart: unless-stopped
+    environment:
+      DB_HOST: db            # service name resolved via the compose network
+      DB_PORT: "5432"
+      DB_NAME: chaistall
+      DB_USER: chai
+      DB_PASSWORD: chai
+    ports:
+      - "5000:5000"
+    networks:
+      - chai-net
+    depends_on:
+      db:
+        condition: service_healthy
+
+networks:
+  chai-net:
+    driver: bridge
+
+volumes:
+  pgdata:
