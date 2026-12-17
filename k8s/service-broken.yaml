@@ -1,0 +1,15 @@
+# Deliberately broken version used for the troubleshooting task:
+#  1. selector label "book-store" does not match the Pod label "bookstore"
+#  2. targetPort 8080 is not the port the container listens on (5000)
+apiVersion: v1
+kind: Service
+metadata:
+  name: bookstore-svc
+  namespace: bookstore
+spec:
+  type: ClusterIP
+  selector:
+    app: book-store
+  ports:
+    - port: 80
+      targetPort: 8080

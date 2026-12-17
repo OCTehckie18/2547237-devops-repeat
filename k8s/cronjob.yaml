@@ -1,0 +1,19 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: bookstore-housekeeping
+  namespace: bookstore
+spec:
+  schedule: "*/2 * * * *"          # every 2 minutes
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: housekeeping
+              image: omkaartehckie/bookstore:1.0.0
+              command: ["sh", "-c", "echo \"$(date) housekeeping: cleaned expired carts and temp files\""]

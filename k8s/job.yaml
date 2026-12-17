@@ -1,0 +1,23 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: bookstore-db-check
+  namespace: bookstore
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: db-check
+          image: omkaartehckie/bookstore:1.0.0
+          command: ["python", "dbcheck.py"]
+          envFrom:
+            - configMapRef:
+                name: bookstore-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bookstore-db-secret
+                  key: DB_PASSWORD
