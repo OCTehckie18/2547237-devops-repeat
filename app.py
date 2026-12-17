@@ -43,6 +43,14 @@ def init_db(retries=15, delay=2):
                     "ON CONFLICT (name) DO NOTHING",
                     SEED_MENU,
                 )
+                cur.execute(
+                    """CREATE TABLE IF NOT EXISTS orders (
+                           id SERIAL PRIMARY KEY,
+                           customer TEXT NOT NULL,
+                           menu_id INTEGER NOT NULL REFERENCES menu(id),
+                           quantity INTEGER NOT NULL CHECK (quantity > 0),
+                           created_at TIMESTAMP NOT NULL DEFAULT NOW())"""
+                )
             return
         except psycopg2.OperationalError:
             if attempt == retries - 1:
@@ -69,6 +77,35 @@ def health():
 def list_menu():
     with get_conn() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
         cur.execute("SELECT id, name, price::float AS price FROM menu ORDER BY id")
+        return jsonify(cur.fetchall())
+
+
+@app.route("/orders", methods=["POST"])
+def create_order():
+    data = request.get_json(silent=True) or {}
+    customer, menu_id, qty = data.get("customer"), data.get("menu_id"), data.get("quantity", 1)
+    if not customer or not isinstance(menu_id, int) or not isinstance(qty, int) or qty < 1:
+        return jsonify(error="customer, menu_id (int) and quantity (>=1) are required"), 400
+    try:
+        with get_conn() as conn, conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO orders (customer, menu_id, quantity) VALUES (%s, %s, %s) RETURNING id",
+                (customer, menu_id, qty),
+            )
+            order_id = cur.fetchone()[0]
+    except psycopg2.errors.ForeignKeyViolation:
+        return jsonify(error="unknown menu_id"), 404
+    return jsonify(id=order_id, customer=customer, menu_id=menu_id, quantity=qty), 201
+
+
+@app.route("/orders", methods=["GET"])
+def list_orders():
+    with get_conn() as conn, conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+        cur.execute(
+            """SELECT o.id, o.customer, m.name AS item, o.quantity,
+                      (m.price * o.quantity)::float AS total
+               FROM orders o JOIN menu m ON m.id = o.menu_id ORDER BY o.id"""
+        )
         return jsonify(cur.fetchall())
 
 
